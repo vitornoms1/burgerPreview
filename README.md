@@ -1,34 +1,37 @@
 # Caixa Quente Smash
 
-Prévia de site para hamburgueria, em Vite + React + Tailwind, com animações em GSAP, Lenis e Motion.
+Prévia de site para hamburgueria, feita com Vite, React e Tailwind.
 
-## Rodar
+## Como rodar
+
+Precisa do [Node.js](https://nodejs.org) 22.12 ou mais novo.
 
 ```sh
+git clone https://github.com/vitornoms1/burgerPreview.git
+cd burgerPreview
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # gera dist/ para publicar
+npm run dev
 ```
 
-## Onde fica cada coisa
+Depois abra o endereço que aparecer no terminal (normalmente http://localhost:5173).
 
-- `src/sections/`: uma seção por arquivo (hero e smash, chapa, manifesto, cardápio, faixa, preparo, entrega, dúvidas, fecho, rodapé).
-- `src/components/`: navegação/menu e janela de detalhes. `components/ui/` recebe componentes no padrão do 21st.dev (alias `@/`, `cn` em `lib/utils.js`).
-- `src/motion/`: scroll suave, faíscas e entradas.
-- `src/styles/motion.css`: estilos das animações; os demais CSS são os do site original.
-- `public/assets/`: imagens e fontes.
-- `_original/`: cópia do site estático anterior.
+## Gerar a versão para publicar
 
-## Animações
+```sh
+npm run build
+```
 
-Entrada da hero; título esmagado no scroll (`SMASH` sobre `FOME`); parallax na seção da chapa; manifesto que acende; letreiro que acelera com o scroll; faixa de fotos; menu em tela cheia; dúvidas em acordeão.
+Os arquivos saem na pasta `dist/`.
 
-`text-reveal` e `scroll-velocity` são versões próprias inspiradas nos componentes da Magic UI listados no 21st.dev (o código de lá não foi copiado).
+## Pastas
 
-## Fotos de terceiros
+- `src/sections/`: seções do site
+- `src/components/`: menu, janelas e componentes de animação
+- `src/motion/`: scroll e efeitos
+- `src/styles/`: estilos
+- `public/assets/`: imagens e fontes
 
-`public/assets/fotos/` vem do pacote Code Makers da Brasa (fotos geradas por IA, segundo o guia do pacote). Confirmar a licença ou trocar por fotos da hamburgueria.
+## Antes de usar de verdade
 
-## Antes de publicar
-
-Preços, endereço, horários, área de entrega e canal de pedidos continuam sem cadastro. Os textos da seção da chapa, do manifesto e das dúvidas são provisórios.
+- Preços, endereço, horários e canal de pedidos ainda não estão cadastrados, e os textos são provisórios.
+- As fotos de `public/assets/fotos/` vêm do pacote Code Makers (Brasa). Confirme a licença ou troque por fotos próprias.

@@ -13,24 +13,27 @@ export default function Nav() {
   // Some ao descer, volta ao subir e pega a cor da seção que está atrás.
   useEffect(() => {
     let antes = window.scrollY;
-    const aoRolar = () => {
+    let quadro = 0;
+    const medir = () => {
+      quadro = 0;
       const y = window.scrollY;
       const trilho = document.querySelector('.smash-trilho');
       const passouHero = y > (trilho?.offsetHeight ?? window.innerHeight) - 80;
       const subindo = y < antes;
       const mexeu = Math.abs(y - antes) > 2;
-      const tema = [...document.querySelectorAll('[data-tema]')].find(s => {
+      const tema = passouHero && [...document.querySelectorAll('[data-tema]')].find(s => {
         const r = s.getBoundingClientRect();
         return r.top <= 40 && r.bottom > 40;
-      })?.dataset.tema ?? 'azul';
+      })?.dataset.tema || 'azul';
       setBarra(b => {
         const visivel = passouHero && (mexeu ? subindo : b.visivel);
         return b.visivel === visivel && b.tema === tema ? b : { visivel, tema };
       });
       if (mexeu) antes = y;
     };
+    const aoRolar = () => { quadro ||= requestAnimationFrame(medir); };
     window.addEventListener('scroll', aoRolar, { passive: true });
-    return () => window.removeEventListener('scroll', aoRolar);
+    return () => { cancelAnimationFrame(quadro); window.removeEventListener('scroll', aoRolar); };
   }, []);
 
   // O botão de três riscos da hero (celular) abre o mesmo menu.

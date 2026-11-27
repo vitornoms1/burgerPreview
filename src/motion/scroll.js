@@ -21,7 +21,9 @@ export function travar(motivo, ligado) {
 }
 
 export function iniciarLenis() {
-  if (reduzido) return () => {};
+  document.fonts.ready.then(() => ScrollTrigger.refresh());
+  ScrollTrigger.config({ ignoreMobileResize: true });
+  if (reduzido || window.matchMedia('(pointer: coarse)').matches) return () => {};
   lenis = new Lenis();
   lenis.on('scroll', ScrollTrigger.update);
   const tick = tempo => lenis.raf(tempo * 1000);
@@ -36,7 +38,7 @@ export function irPara(seletor) {
   const alvo = document.querySelector(seletor);
   if (!alvo) return;
   if (lenis) lenis.scrollTo(alvo, { force: true });
-  else alvo.scrollIntoView();
+  else alvo.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth' });
   alvo.setAttribute('tabindex', '-1');
   alvo.focus({ preventScroll: true });
 }

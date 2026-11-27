@@ -26,8 +26,13 @@ function medir(largura, altura) {
   const chapa = Math.round(altura * 0.66);
   const capV = cap * fv;
   const capM = cap * fm;
+  // Cada letra vira uma caixa própria, com folga para o contorno.
+  const folga = Math.ceil(fv * 0.06);
+  letras.forEach((l, i) => { l.caixa = Math.ceil(larguras[i] * fv) + folga * 2; });
+  const folgaM = Math.ceil(fm * 0.1);
+  const caixaM = Math.ceil((ctx.measureText(MARTELO).width / 100) * fm) + folgaM * 2;
   return {
-    largura, altura, mobile, chapa, fv, fm, letras, capV,
+    largura, altura, mobile, chapa, fv, fm, letras, capV, capM, folga, folgaM, caixaM,
     repouso: chapa + capM * 0.25,
     armado: Math.max(capM + 24, chapa - capV - altura * 0.09),
     apoiado: chapa - capV * 0.3
@@ -70,24 +75,35 @@ export default function Smash() {
     fixo.current.style.top = `${topo}px`;
     trilho.current.style.height = `${hero.offsetHeight + window.innerHeight * telas}px`;
 
-    const faiscas = criarFaiscas(canvas.current, { cores: ['#fffcef', '#fffcef', '#ffd34c', '#0739bf'], gota: '#e0a100' });
+    const faiscas = criarFaiscas(canvas.current, { cores: ['#fffcef', '#fffcef', '#ffd34c', '#0739bf'], gota: '#e0a100', dpr: m.mobile ? 1.25 : 2 });
     faiscas.medir();
     const noImpacto = (quantidade, forca) => faiscas.emitir({ x: m.largura / 2, y: m.chapa, espalha: m.largura * 0.28, quantidade, forca });
 
     const ctx = gsap.context(() => {
       const contador = palco.current.querySelector('.smash-tempo');
       const letras = gsap.utils.toArray('.vitima');
+      const martelo = palco.current.querySelector('.martelo');
+      const bloco = palco.current.querySelector('.smash-bloco');
+      // Só os elementos que somem recebem estilo: mudar uma variável na hero recalculava tudo.
+      const saem = hero.querySelectorAll('.header, .headline, .burger, .order-wrap, .delivery-signature, .checkerboard');
       const meio = m.largura / 2;
-      // As letras são achatadas escrevendo o transform direto: o GSAP erra a origem em SVG.
+      // Só transform e opacity: o desenho das letras é feito uma vez e depois apenas esticado.
       const massa = { sx: 1, sy: 1, abre: 0 };
       const achatar = () => letras.forEach((l, i) => {
-        l.setAttribute('transform', `translate(${(m.letras[i].centro - meio) * massa.abre} 0) scale(${massa.sx} ${massa.sy})`);
+        l.style.transform = `translate3d(${(m.letras[i].centro - meio) * massa.abre}px,0,0) scale(${massa.sx},${massa.sy})`;
       });
-      achatar();
+      const golpe = { y: m.repouso };
+      const bater = () => { martelo.style.transform = `translate3d(0,${golpe.y - m.capM - m.folgaM}px,0)`; };
+      const faixa = { s: 0 };
+      const cobrir = () => { bloco.style.transform = `scaleY(${faixa.s})`; };
+      const saida = { v: 0 };
+      const sair = () => saem.forEach(el => {
+        el.style.translate = `0 ${saida.v * m.altura * 0.45}px`;
+        el.style.opacity = 1 - saida.v;
+      });
+      achatar(); bater(); cobrir();
       // No celular a palavra já ocupa quase tudo: espalha menos para não cortar.
       const [e1, d1, e2, d2] = m.mobile ? [1.04, 0.04, 1.08, 0.08] : [1.22, 0.22, 1.42, 0.42];
-      gsap.set('.martelo', { attr: { y: m.repouso } });
-      gsap.set('.smash-bloco', { attr: { y: m.chapa, height: 0 } });
 
       let anterior = 0;
       let chiado = 0;
@@ -97,39 +113,45 @@ export default function Smash() {
           trigger: trilho.current,
           start: () => `top top+=${topo}`,
           end: () => `+=${window.innerHeight * telas}`,
-          scrub: true,
-          invalidateOnRefresh: true,
-          onUpdate: self => {
+          // No celular, um pequeno atraso suaviza os saltos do toque.
+          scrub: m.mobile ? 0.25 : true,
+          invalidateOnRefresh: true
+        },
+        onUpdate: () => {
+            // Desenha pela linha do tempo inteira: num salto de volta ao topo, o aviso de cada tween se perde.
+            sair(); bater(); achatar(); cobrir();
+            const self = tl.scrollTrigger;
+            if (!self) return;
             const p = tl.progress();
             if (self.direction > 0 && anterior < 0.34 && p >= 0.34) {
-              noImpacto(m.mobile ? 110 : 260, 1);
+              noImpacto(m.mobile ? 36 : 260, 1);
               gsap.fromTo(palco.current, { y: 7 }, { y: 0, duration: 0.3, ease: 'elastic.out(1, 0.3)' });
               gsap.fromTo('.martelo-quique', { y: -10 }, { y: 0, duration: 0.35, ease: 'bounce.out' });
-            } else if (p > 0.34 && p < 0.7 && performance.now() - chiado > 120) {
+            } else if (!m.mobile && p > 0.34 && p < 0.7 && performance.now() - chiado > 120) {
               chiado = performance.now();
               noImpacto(4, 0.45);
             }
             anterior = p;
-          }
         }
       });
 
-      tl.to(hero, { '--sai': 1, duration: 0.15, ease: 'power1.in' }, 0)
-        .fromTo('.smash-svg', { autoAlpha: 0, y: m.altura * 0.12 }, { autoAlpha: 1, y: 0, duration: 0.09 }, 0.07)
-        .to('.martelo', { attr: { y: m.armado }, duration: 0.15, ease: 'power2.out' }, 0.1)
-        .to('.martelo', { attr: { y: m.apoiado }, duration: 0.09, ease: 'power4.in' }, 0.25)
-        .to(massa, { sy: 0.3, sx: e1, abre: d1, duration: 0.05, ease: 'power2.in', onUpdate: achatar }, 0.29)
-        .to(massa, { sy: 0.24, sx: e2, abre: d2, duration: 0.3, ease: 'power1.out', onUpdate: achatar }, 0.34)
-        .to('.martelo', { attr: { y: m.chapa - m.capV * 0.24 }, duration: 0.3, ease: 'power1.out' }, 0.34)
-        .to('.smash-bloco', { attr: { y: m.chapa - 14, height: 28 }, duration: 0.07 }, 0.56)
-        .to('.smash-bloco', { attr: { y: -20, height: m.altura + 40 }, duration: 0.35, ease: 'power2.inOut' }, 0.63);
+      tl.to(saida, { v: 1, duration: 0.15, ease: 'power1.in' }, 0)
+        .fromTo('.smash-cena', { autoAlpha: 0, y: m.altura * 0.12 }, { autoAlpha: 1, y: 0, duration: 0.09 }, 0.07)
+        .to(golpe, { y: m.armado, duration: 0.15, ease: 'power2.out' }, 0.1)
+        .to(golpe, { y: m.apoiado, duration: 0.09, ease: 'power4.in' }, 0.25)
+        .to(massa, { sy: 0.3, sx: e1, abre: d1, duration: 0.05, ease: 'power2.in' }, 0.29)
+        .to(massa, { sy: 0.24, sx: e2, abre: d2, duration: 0.3, ease: 'power1.out' }, 0.34)
+        .to(golpe, { y: m.chapa - m.capV * 0.24, duration: 0.3, ease: 'power1.out' }, 0.34)
+        .to(faixa, { s: 28 / (m.altura + 40), duration: 0.07 }, 0.56)
+        .to(faixa, { s: 1, duration: 0.35, ease: 'power2.inOut' }, 0.63);
 
       const relogio = { s: 0 };
       tl.to(relogio, {
         s: 90, duration: 0.48,
         onUpdate: () => {
           const s = Math.round(relogio.s);
-          contador.textContent = `NA CHAPA · ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')} · 230 °C`;
+          const texto = `NA CHAPA · ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')} · 230 °C`;
+          if (contador.textContent !== texto) contador.textContent = texto;
         }
       }, 0.34);
       tl.fromTo('.smash-tempo', { opacity: 0 }, { opacity: 1, duration: 0.04 }, 0.15);
@@ -138,7 +160,11 @@ export default function Smash() {
 
     ScrollTrigger.sort();
     ScrollTrigger.refresh();
-    return () => { ctx.revert(); faiscas.destruir(); };
+    return () => {
+      ctx.revert();
+      faiscas.destruir();
+      hero.querySelectorAll('[style]').forEach(el => { el.style.translate = ''; el.style.opacity = ''; });
+    };
   }, [m]);
 
   return (
@@ -148,22 +174,25 @@ export default function Smash() {
           {!reduzido && (
             <div className="smash-palco" ref={palco} style={m ? { height: m.altura } : undefined} aria-hidden="true">
               {m && (
-                <svg key={`${m.largura}x${m.altura}`} className="smash-svg" width={m.largura} height={m.altura} viewBox={`0 0 ${m.largura} ${m.altura}`}>
-                  <rect x={m.largura * 0.04} y={m.chapa} width={m.largura * 0.92} height="9" rx="4" fill="#0739bf" />
+                <div className="smash-cena" key={`${m.largura}x${m.altura}`}>
+                  <div className="smash-linha" style={{ top: m.chapa }} />
                   {m.letras.map((l, i) => (
-                    // O grupo de fora leva a origem para a base da letra; o de dentro achata.
-                    <g transform={`translate(${l.centro} ${m.chapa})`} key={i}>
-                      <g className="vitima">
-                        <text fontSize={m.fv} textAnchor="middle">{l.letra}</text>
-                      </g>
-                    </g>
+                    <div className="vitima" key={i} style={{ left: l.centro - l.caixa / 2, top: m.chapa - m.capV - m.folga, transformOrigin: `50% ${m.capV + m.folga}px` }}>
+                      <svg width={l.caixa} height={m.capV + m.folga * 2}>
+                        <text x={l.caixa / 2} y={m.capV + m.folga} fontSize={m.fv} textAnchor="middle">{l.letra}</text>
+                      </svg>
+                    </div>
                   ))}
-                  <rect className="smash-bloco" x="-10" width={m.largura + 20} y={m.chapa} height="0" fill="#ffd34c" />
-                  <g className="martelo-quique">
-                    <text className="martelo" x={m.largura / 2} y={m.repouso} fontSize={m.fm} textAnchor="middle">{MARTELO}</text>
-                  </g>
-                  <text className="smash-tempo" x={m.largura / 2} y={m.chapa + (m.mobile ? 44 : 52)} textAnchor="middle">NA CHAPA · 00:00 · 230 °C</text>
-                </svg>
+                  <div className="smash-bloco" style={{ height: m.altura + 40, transformOrigin: `50% ${m.chapa + 20}px` }} />
+                  <div className="martelo-quique" style={{ left: (m.largura - m.caixaM) / 2 }}>
+                    <div className="martelo">
+                      <svg width={m.caixaM} height={m.capM + m.folgaM * 2}>
+                        <text x={m.caixaM / 2} y={m.capM + m.folgaM} fontSize={m.fm} textAnchor="middle">{MARTELO}</text>
+                      </svg>
+                    </div>
+                  </div>
+                  <div className="smash-tempo" style={{ top: m.chapa + (m.mobile ? 32 : 40) }}>NA CHAPA · 00:00 · 230 °C</div>
+                </div>
               )}
               <canvas ref={canvas} />
             </div>

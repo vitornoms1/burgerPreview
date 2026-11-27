@@ -1,7 +1,7 @@
 // Faíscas e gotas de gordura num <canvas>, usadas no smash.
 const sorte = (a, b) => a + Math.random() * (b - a);
 
-export function criarFaiscas(canvas, { cores = ['#fffcef', '#fffcef', '#ffd34c'], gota = '#ffd34c', piso } = {}) {
+export function criarFaiscas(canvas, { cores = ['#fffcef', '#fffcef', '#ffd34c'], gota = '#ffd34c', piso, dpr: maximo = 2 } = {}) {
   const ctx = canvas.getContext('2d');
   let particulas = [];
   let quadro = 0;
@@ -11,7 +11,7 @@ export function criarFaiscas(canvas, { cores = ['#fffcef', '#fffcef', '#ffd34c']
 
   const medir = () => {
     const caixa = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, maximo);
     largura = caixa.width;
     altura = caixa.height;
     canvas.width = largura * dpr;

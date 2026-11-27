@@ -16,13 +16,24 @@ html.carregando .hero .header,html.carregando .hero .order-wrap,html.carregando 
 /* Smash preso ao scroll */
 .smash-trilho{position:relative}.smash-fixo{position:sticky;top:0}
 .hero{min-height:100svh}
-.hero .burger,.hero .headline,.hero .order-wrap,.hero .delivery-signature,.hero .header,.hero .checkerboard{translate:0 calc(var(--sai,0) * 45vh);opacity:calc(1 - var(--sai,0))}
 .smash-palco{position:absolute;left:0;right:0;bottom:0;height:100svh;z-index:10;pointer-events:none}
 .smash-palco canvas{position:absolute;inset:0;width:100%;height:100%}
-.smash-svg{position:absolute;inset:0;display:block;overflow:visible;visibility:hidden;font-family:var(--display)}
+.smash-cena{position:absolute;inset:0;visibility:hidden;font-family:var(--display)}
+.smash-cena svg{display:block;overflow:visible}
+.smash-linha{position:absolute;left:4%;width:92%;height:9px;border-radius:4px;background:#0739bf}
+.vitima,.martelo{will-change:transform}
+.vitima{position:absolute}
 .vitima text{fill:var(--yellow);stroke:#0739bf;stroke-width:.04em;paint-order:stroke}
-.martelo{fill:var(--blue);stroke:var(--cream);stroke-width:.07em;stroke-linejoin:round;paint-order:stroke}
-.smash-tempo{fill:var(--blue);font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.smash-bloco{position:absolute;left:0;right:0;top:-20px;background:var(--yellow);transform:scaleY(0);will-change:transform}
+.martelo-quique{position:absolute;top:0}
+.martelo text{fill:var(--blue);stroke:var(--cream);stroke-width:.07em;stroke-linejoin:round;paint-order:stroke}
+.smash-tempo{position:absolute;left:0;right:0;text-align:center;color:var(--blue);font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+
+/* Celular: sem os efeitos que obrigam a repintar a tela a cada quadro */
+@media(pointer:coarse),(max-width:700px){
+ .hero::before{content:none}
+ .hero .order-button{animation:none}
+}
 
 /* A chapa */
 .chapa-section{position:relative;min-height:112vh;background:var(--yellow);display:grid;place-items:center;overflow:hidden;padding:90px 24px}

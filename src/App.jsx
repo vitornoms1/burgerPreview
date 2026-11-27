@@ -15,13 +15,15 @@ import { iniciarLenis, irPara } from '@/motion/scroll.js';
 import { revelar } from '@/motion/revela.js';
 
 export default function App() {
-  // Entrada da hero: começa escondida e anima assim que as fontes chegam.
+  // Entrada da hero: começa escondida e anima logo em seguida.
   useLayoutEffect(() => {
     const html = document.documentElement;
-    let vivo = true;
     html.classList.add('carregando');
-    document.fonts.ready.then(() => requestAnimationFrame(() => vivo && html.classList.remove('carregando')));
-    return () => { vivo = false; html.classList.remove('carregando'); };
+    const mostrar = () => html.classList.remove('carregando');
+    // Não espera mais que meio segundo: em rede lenta a hero ficaria só com o céu.
+    const limite = setTimeout(mostrar, 500);
+    document.fonts.ready.then(() => setTimeout(mostrar, 30));
+    return () => { clearTimeout(limite); mostrar(); };
   }, []);
 
   // Os efeitos dos filhos (inclusive o smash) rodam antes; o Lenis vem depois.
