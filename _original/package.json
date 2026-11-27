@@ -1,0 +1,7 @@
+{
+  "name": "caixa-quente-smash",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node server.mjs", "start": "node server.mjs", "check": "node --check dist/app.js", "test:ui": "node verify-page.mjs", "test:hero": "node verify-hero.mjs" }
+}

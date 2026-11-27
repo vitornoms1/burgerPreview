@@ -1,0 +1,4 @@
+/* Tailwind sem o "preflight", para não mexer no visual que já existe. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
